@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitchen Dashboard</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background-color: #f0f4f8; padding: 15px; margin: 0; color: #263238; }
+        header { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; margin-bottom: 20px; }
+        .logo-panel { margin-top: 10px; padding: 10px; background: #f9fbe7; border-radius: 8px; display: inline-block; }
+        .form-section { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .form-group { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
+        .form-group input { padding: 10px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 1rem; }
+        .add-btn { background: #0288d1; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1rem; }
+        .menu-card { background: white; padding: 15px; margin: 12px 0; border-radius: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); display: flex; gap: 15px; align-items: center; position: relative; }
+        .action-label { font-size: 0.8rem; color: #0288d1; cursor: pointer; text-decoration: underline; display: block; margin-top: 4px; font-weight: 500; }
+        .toggle-btn { padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 8px; font-size: 0.9rem; }
+        .btn-active { background-color: #2e7d32; color: white; }
+        .btn-inactive { background-color: #c62828; color: white; }
+        .delete-btn { background: #b0bec5; color: #37474f; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; margin-top: 8px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <header>
+        <h2 style="margin:0;">🛠️ Mom's Kitchen Admin</h2>
+        <p style="margin:5px 0 15px 0; color:#546e7a;">Control everything in real-time</p>
+        <div class="logo-panel">
+            <img id="dash-logo" src="https://unsplash.com" style="width:50px; height:50px; border-radius:50%; object-fit:cover; display:block; margin:0 auto 5px;">
+            <label for="logo-file-input" class="action-label">Change Cafe Logo (From Files)</label>
+            <input type="file" id="logo-file-input" accept="image/*" style="display:none;">
+        </div>
+    </header>
+
+    <section class="form-section">
+        <h3 style="margin:0 0 15px 0; color:#0288d1;">➕ Add New Dish</h3>
+        <form id="add-item-form">
+            <div class="form-group">
+                <label style="font-weight: 500;">Dish Name</label>
+                <input type="text" id="new-item-name" placeholder="e.g., Special Fried Chow" required>
+            </div>
+            <div class="form-group">
+                <label style="font-weight: 500;">Price (₹)</label>
+                <input type="number" id="new-item-price" placeholder="180" required>
+            </div>
+            <div class="form-group">
+                <label style="font-weight: 500;">Dish Photo (Select File)</label>
+                <input type="file" id="new-item-image-file" accept="image/*">
+            </div>
+            <button type="submit" class="add-btn">Save to Live Menu</button>
+        </form>
+    </section>
+
+    <main id="owner-container"></main>
+
+    <script>
+        const ownerContainer = document.getElementById('owner-container');
+
+        function convertFileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        function getSavedData() {
+            let data = JSON.parse(localStorage.getItem('moms_kitchen_data'));
+            if (!data) {
+                data = {
+                    logo: "https://unsplash.com",
+                    menu: {
+                        dish_1: { name: "Special Fried Chow", price: 180.00, available: true, image: "https://unsplash.com" },
+                        dish_2: { name: "Steamed Chicken Momo", price: 120.00, available: true, image: "https://unsplash.com" },
+                        dish_3: { name: "Classic Chicken Sandwich", price: 150.00, available: true, image: "https://unsplash.com" }
+                    }
+                };
+                localStorage.setItem('moms_kitchen_data', JSON.stringify(data));
+            }
+            return data;
+        }
+
+        function renderDashboard() {
+            const data = getSavedData();
+            document.getElementById('dash-logo').src = data.logo;
+            ownerContainer.innerHTML = '';
+
+            Object.keys(data.menu).forEach(key => {
+                const item = data.menu[key];
+                const card = document.createElement('div');
+                card.className = 'menu-card';
+                
+                card.innerHTML = `
+                    <div style="text-align: center; min-width: 75px;">
+                        <img src="${item.image}" style="width:65px; height:65px; border-radius:8px; object-fit:cover; display:block; margin:0 auto 4px;">
+                        <label for="change-file-${key}" class="action-label">New Photo</label>
+                        <input type="file" id="change-file-${key}" accept="image/*" style="display:none;">
+                    </div>
+                    <div style="flex-grow: 1;">
+                        <h3 style="margin:0; font-size:1.1rem;">${item.name}</h3>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <button class="toggle-btn ${item.available ? 'btn-active' : 'btn-inactive'}" id="btn-${key}">
+                                ${item.available ? 'Available' : 'Sold Out'}
+                            </button>
+                            <button class="delete-btn" id="del-${key}">Delete</button>
+                        </div>
+                    </div>
+                `;
+                
+                card.querySelector(`#btn-${key}`).addEventListener('click', () => {
+                    const freshData = getSavedData();
+                    freshData.menu[key].available = !freshData.menu[key].available;
+                    localStorage.setItem('moms_kitchen_data', JSON.stringify(freshData));
+                    renderDashboard();
+                    window.dispatchEvent(new Event('storage'));
+                });
+
+                card.querySelector(`#del-${key}`).addEventListener('click', () => {
+                    const freshData = getSavedData();
+                    delete freshData.menu[key];
+                    localStorage.setItem('moms_kitchen_data', JSON.stringify(freshData));
+                    renderDashboard();
+                    window.dispatchEvent(new Event('storage'));
+                });
+
+                card.querySelector(`#change-file-${key}`).addEventListener('change', async (e) => {
+                    const files = e.target.files;
+                    if (!files || files.length === 0) return;
+                    const base64String = await convertFileToBase64(files[0]);
+                    const freshData = getSavedData();
+                    freshData.menu[key].image = base64String;
+                    localStorage.setItem('moms_kitchen_data', JSON.stringify(freshData));
+                    renderDashboard();
+                    window.dispatchEvent(new Event('storage'));
+                });
+
+                ownerContainer.appendChild(card);
+            });
+        }
+
+        document.getElementById('add-item-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const freshData = getSavedData();
+            const name = document.getElementById('new-item-name').value;
+            const price = parseFloat(document.getElementById('new-item-price').value);
+            const inputFiles = document.getElementById('new-item-image-file').files;
+            
+            let finalImage = "https://placeholder.com";
+            if (inputFiles && inputFiles.length > 0) {
+                finalImage = await convertFileToBase64(inputFiles[0]);
+            }
+
+            const newId = 'dish_' + Date.now();
+            freshData.menu[newId] = { name, price, available: true, image: finalImage };
+            
+            localStorage.setItem('moms_kitchen_data', JSON.stringify(freshData));
+            document.getElementById('add-item-form').reset();
+            renderDashboard();
+            window.dispatchEvent(new Event('storage'));
+        });
+
+        document.getElementById('logo-file-input').addEventListener('change', async (e) => {
+            const files = e.target.files;
+            if (!files || files.length === 0) return;
+            const freshData = getSavedData();
+            const base64String = await convertFileToBase64(files[0]);
+            freshData.logo = base64String;
+            localStorage.setItem('moms_kitchen_data', JSON.stringify(freshData));
+            renderDashboard();
+            window.dispatchEvent(new Event('storage'));
+        });
+
+        renderDashboard();
+    </script>
+</body>
+</html>

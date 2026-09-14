@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mom's Kitchen - Live Menu</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background-color: #fdfbf7; color: #3e2723; padding: 20px; margin: 0; }
+        header { text-align: center; margin-bottom: 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .logo-display { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; background: #efebe9; box-shadow: 0 4px 8px rgba(0,0,0,0.06); }
+        h1 { margin: 5px 0; color: #d84315; font-size: 2.2rem; }
+        .live-indicator { background: #ffea00; color: #000; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .menu-container { max-width: 500px; margin: 0 auto; }
+        .menu-card { background: white; padding: 15px; margin: 15px 0; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center; border-left: 5px solid #d84315; }
+        .sold-out { opacity: 0.35; filter: grayscale(90%); border-left-color: #757575; }
+        .item-img { width: 85px; height: 85px; border-radius: 10px; object-fit: cover; background: #f5f5f5; }
+        .status-badge { padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; }
+        .badge-available { background: #e8f5e9; color: #2e7d32; }
+        .badge-soldout { background: #ffebee; color: #c62828; }
+    </style>
+</head>
+<body>
+    <header>
+        <img id="cafe-logo" src="https://unsplash.com" class="logo-display">
+        <h1>Mom's Kitchen</h1>
+        <span class="live-indicator">🔴 LIVE MENU TODAY</span>
+    </header>
+    <main class="menu-container" id="menu-container"></main>
+
+    <script>
+        function loadMenu() {
+            const menuContainer = document.getElementById('menu-container');
+            let data = JSON.parse(localStorage.getItem('moms_kitchen_data'));
+            
+            if (!data) {
+                // Seed fallback baseline items only if storage is completely empty
+                data = {
+                    logo: "https://unsplash.com",
+                    menu: {
+                        dish_1: { name: "Special Fried Chow", price: 180.00, available: true, image: "https://unsplash.com" },
+                        dish_2: { name: "Steamed Chicken Momo", price: 120.00, available: true, image: "https://unsplash.com" },
+                        dish_3: { name: "Classic Chicken Sandwich", price: 150.00, available: true, image: "https://unsplash.com" }
+                    }
+                };
+                localStorage.setItem('moms_kitchen_data', JSON.stringify(data));
+            }
+
+            document.getElementById('cafe-logo').src = data.logo;
+            menuContainer.innerHTML = '';
+
+            Object.keys(data.menu).forEach(key => {
+                const item = data.menu[key];
+                const card = document.createElement('div');
+                card.className = `menu-card ${!item.available ? 'sold-out' : ''}`;
+                
+                card.innerHTML = `
+                    <div style="display: flex; gap: 15px; align-items: center;">
+                        <img src="${item.image}" class="item-img">
+                        <div>
+                            <h3 style="margin:0 0 4px 0; font-size:1.15rem;">${item.name}</h3>
+                            <p style="margin:0; font-weight:bold; color:#795548;">₹${item.price.toFixed(2)}</p>
+                        </div>
+                    </div>
+                    <div>
+                        ${item.available 
+                            ? '<span class="status-badge badge-available">Available</span>' 
+                            : '<span class="status-badge badge-soldout">Sold Out</span>'}
+                    </div>
+                `;
+                menuContainer.appendChild(card);
+            });
+        }
+
+        window.addEventListener('storage', loadMenu);
+        // Instant check to pull changes from disk memory
+        window.addEventListener('pageshow', loadMenu);
+        loadMenu();
+    </script>
+</body>
+</html>
