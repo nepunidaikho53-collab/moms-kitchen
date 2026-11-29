@@ -31,8 +31,13 @@
     </main>
 
     <script>
-        const SUPABASE_URL = "https://fdufetvyfwtlhbdlbbly.supabase.co";
+        const SUPABASE_URL = "https://workers.dev";
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkdWZldHZ5Znd0bGhiZGxiYmx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwNDAwNzcsImV4cCI6MjEwNjYxNjA3N30.77HH-STdXQi0EuCy84T37kwJD5lEFQscDmhTttllqYo";
+
+        function proxyImg(url) {
+            if (!url) return '';
+            return url.replace('https://supabase.co', SUPABASE_URL);
+        }
 
         async function loadMenu() {
             const menuContainer = document.getElementById('menu-container');
@@ -42,8 +47,8 @@
                 });
                 if (setRes.ok) {
                     const settings = await setRes.json();
-                    if (Array.isArray(settings) && settings.length > 0 && settings.logo_url) {
-                        document.getElementById('cafe-logo').src = settings.logo_url;
+                    if (Array.isArray(settings) && settings.length > 0 && settings[0].logo_url) {
+                        document.getElementById('cafe-logo').src = proxyImg(settings[0].logo_url);
                     }
                 }
 
@@ -64,7 +69,7 @@
                     card.className = `menu-card ${!item.available ? 'sold-out' : ''}`;
                     card.innerHTML = `
                         <div style="display: flex; gap: 15px; align-items: center;">
-                            <img src="${item.image_url || ''}" class="item-img">
+                            <img src="${proxyImg(item.image_url)}" class="item-img">
                             <div>
                                 <h3 style="margin:0 0 4px 0; font-size:1.15rem;">${item.name}</h3>
                                 <p style="margin:0; font-weight:bold; color:#795548;">₹${Number(item.price).toFixed(2)}</p>
