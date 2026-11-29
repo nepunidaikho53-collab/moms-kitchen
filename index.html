@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mom's Kitchen - Live Menu</title>
+    <script src="https://jsdelivr.net"></script>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; background-color: #fdfbf7; color: #3e2723; padding: 20px; margin: 0; }
         header { text-align: center; margin-bottom: 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -17,48 +18,67 @@
         .status-badge { padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; }
         .badge-available { background: #e8f5e9; color: #2e7d32; }
         .badge-soldout { background: #ffebee; color: #c62828; }
+        .loading { text-align: center; color: #8d6e63; padding: 30px; font-weight: 500; }
     </style>
 </head>
 <body>
     <header>
-        <img id="cafe-logo" src="https://unsplash.com" class="logo-display">
+        <img id="cafe-logo" src="https://placeholder.com" class="logo-display">
         <h1>Mom's Kitchen</h1>
         <span class="live-indicator">🔴 LIVE MENU TODAY</span>
     </header>
-    <main class="menu-container" id="menu-container"></main>
+    <main class="menu-container" id="menu-container">
+        <div class="loading">Loading today's fresh menu...</div>
+    </main>
 
     <script>
-        function loadMenu() {
+        // 1. PASTE YOUR SUPABASE PROJECT URL BELOW:
+        const SUPABASE_URL = 'PASTE_YOUR_PROJECT_URL_HERE';
+        const SUPABASE_KEY = 'sb_publishable_sQmIf5mijU5Zwk7mx0cE9g_0DmSEQpT';
+        
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        async function loadMenu() {
             const menuContainer = document.getElementById('menu-container');
-            let data = JSON.parse(localStorage.getItem('moms_kitchen_data'));
-            
-            if (!data) {
-                // Seed fallback baseline items only if storage is completely empty
-                data = {
-                    logo: "https://unsplash.com",
-                    menu: {
-                        dish_1: { name: "Special Fried Chow", price: 180.00, available: true, image: "https://unsplash.com" },
-                        dish_2: { name: "Steamed Chicken Momo", price: 120.00, available: true, image: "https://unsplash.com" },
-                        dish_3: { name: "Classic Chicken Sandwich", price: 150.00, available: true, image: "https://unsplash.com" }
-                    }
-                };
-                localStorage.setItem('moms_kitchen_data', JSON.stringify(data));
+
+            // Fetch Cafe Logo
+            const { data: settings } = await db
+                .from('cafe_settings')
+                .select('logo_url')
+                .eq('id', 1)
+                .single();
+
+            if (settings && settings.logo_url) {
+                document.getElementById('cafe-logo').src = settings.logo_url;
             }
 
-            document.getElementById('cafe-logo').src = data.logo;
-            menuContainer.innerHTML = '';
+            // Fetch Menu Items
+            const { data: items, error } = await db
+                .from('menu_items')
+                .select('*')
+                .order('created_at', { ascending: true });
 
-            Object.keys(data.menu).forEach(key => {
-                const item = data.menu[key];
+            if (error) {
+                menuContainer.innerHTML = `<div class="loading">Error loading menu. Check your Supabase URL.</div>`;
+                return;
+            }
+
+            if (!items || items.length === 0) {
+                menuContainer.innerHTML = `<div class="loading">No dishes added yet!</div>`;
+                return;
+            }
+
+            menuContainer.innerHTML = '';
+            items.forEach(item => {
                 const card = document.createElement('div');
                 card.className = `menu-card ${!item.available ? 'sold-out' : ''}`;
                 
                 card.innerHTML = `
                     <div style="display: flex; gap: 15px; align-items: center;">
-                        <img src="${item.image}" class="item-img">
+                        <img src="${item.image_url || 'https://placeholder.com'}" class="item-img">
                         <div>
                             <h3 style="margin:0 0 4px 0; font-size:1.15rem;">${item.name}</h3>
-                            <p style="margin:0; font-weight:bold; color:#795548;">₹${item.price.toFixed(2)}</p>
+                            <p style="margin:0; font-weight:bold; color:#795548;">₹${Number(item.price).toFixed(2)}</p>
                         </div>
                     </div>
                     <div>
@@ -71,9 +91,12 @@
             });
         }
 
-        window.addEventListener('storage', loadMenu);
-        // Instant check to pull changes from disk memory
-        window.addEventListener('pageshow', loadMenu);
+        // Listen for live changes from your Admin Dashboard on ANY phone
+        db.channel('live-menu-updates')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, loadMenu)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'cafe_settings' }, loadMenu)
+            .subscribe();
+
         loadMenu();
     </script>
 </body>
