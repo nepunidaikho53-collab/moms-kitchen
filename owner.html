@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Kitchen Dashboard</title>
     <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body { font-family: system-ui, -apple-system, sans-serif; background-color: #f0f4f8; padding: 15px; margin: 0; color: #263238; }
         .login-box, header, .form-section, #owner-container { max-width: 500px; margin-left: auto; margin-right: auto; }
         .login-box { background: white; padding: 25px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-top: 40px; }
@@ -13,8 +14,8 @@
         .logo-panel { margin-top: 10px; padding: 10px; background: #f9fbe7; border-radius: 8px; display: inline-block; }
         .form-section { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
         .form-group { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
-        .form-group input { padding: 10px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 1rem; }
-        .add-btn { background: #0288d1; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1rem; }
+        .form-group input { padding: 12px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 1rem; width: 100%; }
+        .add-btn { background: #0288d1; color: white; border: none; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1rem; }
         .add-btn:disabled { background: #90caf9; cursor: not-allowed; }
         .menu-card { background: white; padding: 15px; margin: 12px 0; border-radius: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); display: flex; gap: 15px; align-items: center; }
         .action-label { font-size: 0.8rem; color: #0288d1; cursor: pointer; text-decoration: underline; display: block; margin-top: 4px; font-weight: 500; }
@@ -22,7 +23,7 @@
         .btn-active { background-color: #2e7d32; color: white; }
         .btn-inactive { background-color: #c62828; color: white; }
         .delete-btn { background: #b0bec5; color: #37474f; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; margin-top: 8px; font-weight: bold; }
-        .error-msg { color: #c62828; font-size: 0.9rem; margin-top: 10px; text-align: center; font-weight: 500; }
+        .status-msg { font-size: 0.9rem; margin-top: 12px; text-align: center; font-weight: 600; padding: 10px; border-radius: 8px; display: none; }
     </style>
 </head>
 <body>
@@ -30,64 +31,73 @@
     <div id="login-screen" class="login-box">
         <h2 style="margin:0 0 6px 0; text-align:center;">🔐 Owner Login</h2>
         <p style="margin:0 0 20px 0; color:#546e7a; text-align:center; font-size:0.9rem;">Sign in to manage Mom's Kitchen menu</p>
-        <form id="login-form">
-            <div class="form-group">
-                <label style="font-weight: 500;">Owner Email</label>
-                <input type="email" id="login-email" placeholder="owner@example.com" required>
-            </div>
-            <div class="form-group">
-                <label style="font-weight: 500;">Password</label>
-                <input type="password" id="login-password" placeholder="••••••••" required>
-            </div>
-            <button type="submit" class="add-btn" id="login-btn">Sign In</button>
-            <div id="login-error" class="error-msg"></div>
-        </form>
+        <div class="form-group">
+            <label style="font-weight: 500;">Owner Email</label>
+            <input type="email" id="login-email" placeholder="owner@example.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+            <label style="font-weight: 500;">Password</label>
+            <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button type="button" class="add-btn" id="login-btn" onclick="performLogin()">Sign In</button>
+        <div id="login-status" class="status-msg"></div>
     </div>
 
     <div id="dashboard-screen" style="display:none;">
         <header>
-            <button class="logout-btn" id="logout-btn">Logout</button>
+            <button type="button" class="logout-btn" onclick="performLogout()">Logout</button>
             <h2 style="margin:0;">🛠️ Mom's Kitchen Admin</h2>
             <p style="margin:5px 0 15px 0; color:#546e7a;">Updates sync live to all customer phones</p>
             <div class="logo-panel">
                 <img id="dash-logo" src="" style="width:50px; height:50px; border-radius:50%; object-fit:cover; display:block; margin:0 auto 5px; background:#eee;">
                 <label for="logo-file-input" class="action-label" id="logo-label">Change Cafe Logo (From Files)</label>
-                <input type="file" id="logo-file-input" accept="image/*" style="display:none;">
+                <input type="file" id="logo-file-input" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)">
             </div>
         </header>
 
         <section class="form-section">
             <h3 style="margin:0 0 15px 0; color:#0288d1;">➕ Add New Dish</h3>
-            <form id="add-item-form">
-                <div class="form-group">
-                    <label style="font-weight: 500;">Dish Name</label>
-                    <input type="text" id="new-item-name" placeholder="e.g., Special Fried Chow" required>
-                </div>
-                <div class="form-group">
-                    <label style="font-weight: 500;">Price (₹)</label>
-                    <input type="number" id="new-item-price" step="0.01" placeholder="180" required>
-                </div>
-                <div class="form-group">
-                    <label style="font-weight: 500;">Dish Photo (Select File)</label>
-                    <input type="file" id="new-item-image-file" accept="image/*">
-                </div>
-                <button type="submit" class="add-btn" id="save-btn">Save to Live Menu</button>
-            </form>
+            <div class="form-group">
+                <label style="font-weight: 500;">Dish Name</label>
+                <input type="text" id="new-item-name" placeholder="e.g., Special Fried Chow">
+            </div>
+            <div class="form-group">
+                <label style="font-weight: 500;">Price (₹)</label>
+                <input type="number" id="new-item-price" step="0.01" placeholder="180">
+            </div>
+            <div class="form-group">
+                <label style="font-weight: 500;">Dish Photo (Select File)</label>
+                <input type="file" id="new-item-image-file" accept="image/*">
+            </div>
+            <button type="button" class="add-btn" id="save-btn" onclick="addNewDish()">Save to Live Menu</button>
         </section>
 
         <main id="owner-container"></main>
     </div>
 
     <script>
-        const SUPABASE_URL = "https://fdufetvyfwtlhbdlbbly.supabase.co";
+        const SUPABASE_URL = "https://workers.dev";
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkdWZldHZ5Znd0bGhiZGxiYmx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwNDAwNzcsImV4cCI6MjEwNjYxNjA3N30.77HH-STdXQi0EuCy84T37kwJD5lEFQscDmhTttllqYo";
 
         const loginScreen = document.getElementById('login-screen');
         const dashboardScreen = document.getElementById('dashboard-screen');
         const ownerContainer = document.getElementById('owner-container');
+        const loginStatus = document.getElementById('login-status');
+
+        function proxyImg(url) {
+            if (!url) return '';
+            return url.replace('https://supabase.co', SUPABASE_URL);
+        }
 
         function getToken() {
             return localStorage.getItem('mk_owner_token');
+        }
+
+        function showLoginStatus(msg, isError) {
+            loginStatus.style.display = 'block';
+            loginStatus.style.background = isError ? '#ffebee' : '#e1f5fe';
+            loginStatus.style.color = isError ? '#c62828' : '#0277bd';
+            loginStatus.innerText = msg;
         }
 
         function checkAuth() {
@@ -101,16 +111,19 @@
             }
         }
 
-        document.getElementById('login-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('login-btn');
-            const errBox = document.getElementById('login-error');
-            btn.disabled = true;
-            btn.textContent = 'Signing in...';
-            errBox.textContent = '';
-
+        async function performLogin() {
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
+            const btn = document.getElementById('login-btn');
+
+            if (!email || !password) {
+                showLoginStatus('Please enter both email and password.', true);
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+            showLoginStatus('Connecting to server...', false);
 
             try {
                 const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
@@ -119,21 +132,23 @@
                     body: JSON.stringify({ email, password })
                 });
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.error_description || data.msg || 'Invalid login');
+                if (!res.ok) throw new Error(data.error_description || data.msg || 'Invalid email or password');
+
                 localStorage.setItem('mk_owner_token', data.access_token);
+                loginStatus.style.display = 'none';
                 checkAuth();
             } catch (err) {
-                errBox.textContent = err.message;
+                showLoginStatus('Error: ' + err.message, true);
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Sign In';
             }
-        });
+        }
 
-        document.getElementById('logout-btn').addEventListener('click', () => {
+        function performLogout() {
             localStorage.removeItem('mk_owner_token');
             checkAuth();
-        });
+        }
 
         function compressImageToBlob(file, maxWidth = 600) {
             return new Promise((resolve) => {
@@ -163,22 +178,3 @@
                 headers: {
                     'apikey': SUPABASE_KEY,
                     'Authorization': `Bearer ${getToken()}`,
-                    'Content-Type': 'image/jpeg'
-                },
-                body: blob
-            });
-
-            if (!res.ok) {
-                if (res.status === 401 || res.status === 403) {
-                    alert('Session expired—please sign in again.');
-                    localStorage.removeItem('mk_owner_token');
-                    checkAuth();
-                } else {
-                    alert('Image upload failed.');
-                }
-                return null;
-            }
-            return `${SUPABASE_URL}/storage/v1/object/public/menu-images/${fileName}`;
-        }
-
-        async function renderDashboard() {
