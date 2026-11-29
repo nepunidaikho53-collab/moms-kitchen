@@ -7,8 +7,10 @@
     <script src="https://jsdelivr.net"></script>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; background-color: #f0f4f8; padding: 15px; margin: 0; color: #263238; }
-        header, .form-section, #owner-container { max-width: 500px; margin-left: auto; margin-right: auto; }
-        header { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; margin-bottom: 20px; }
+        .login-box, header, .form-section, #owner-container { max-width: 500px; margin-left: auto; margin-right: auto; }
+        .login-box { background: white; padding: 25px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-top: 40px; }
+        header { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; margin-bottom: 20px; position: relative; }
+        .logout-btn { position: absolute; top: 15px; right: 15px; background: #eceff1; color: #37474f; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
         .logo-panel { margin-top: 10px; padding: 10px; background: #f9fbe7; border-radius: 8px; display: inline-block; }
         .form-section { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
         .form-group { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
@@ -21,49 +23,111 @@
         .btn-active { background-color: #2e7d32; color: white; }
         .btn-inactive { background-color: #c62828; color: white; }
         .delete-btn { background: #b0bec5; color: #37474f; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; margin-top: 8px; font-weight: bold; }
+        .error-msg { color: #c62828; font-size: 0.9rem; margin-top: 10px; text-align: center; font-weight: 500; }
     </style>
 </head>
 <body>
-    <header>
-        <h2 style="margin:0;">🛠️ Mom's Kitchen Admin</h2>
-        <p style="margin:5px 0 15px 0; color:#546e7a;">Updates sync live to all customer phones</p>
-        <div class="logo-panel">
-            <img id="dash-logo" src="https://placeholder.com" style="width:50px; height:50px; border-radius:50%; object-fit:cover; display:block; margin:0 auto 5px;">
-            <label for="logo-file-input" class="action-label" id="logo-label">Change Cafe Logo (From Files)</label>
-            <input type="file" id="logo-file-input" accept="image/*" style="display:none;">
-        </div>
-    </header>
 
-    <section class="form-section">
-        <h3 style="margin:0 0 15px 0; color:#0288d1;">➕ Add New Dish</h3>
-        <form id="add-item-form">
+    <div id="login-screen" class="login-box" style="display:none;">
+        <h2 style="margin:0 0 6px 0; text-align:center;">🔐 Owner Login</h2>
+        <p style="margin:0 0 20px 0; color:#546e7a; text-align:center; font-size:0.9rem;">Sign in to manage Mom's Kitchen menu</p>
+        <form id="login-form">
             <div class="form-group">
-                <label style="font-weight: 500;">Dish Name</label>
-                <input type="text" id="new-item-name" placeholder="e.g., Special Fried Chow" required>
+                <label style="font-weight: 500;">Owner Email</label>
+                <input type="email" id="login-email" placeholder="owner@example.com" required>
             </div>
             <div class="form-group">
-                <label style="font-weight: 500;">Price (₹)</label>
-                <input type="number" id="new-item-price" step="0.01" placeholder="180" required>
+                <label style="font-weight: 500;">Password</label>
+                <input type="password" id="login-password" placeholder="••••••••" required>
             </div>
-            <div class="form-group">
-                <label style="font-weight: 500;">Dish Photo (Select File)</label>
-                <input type="file" id="new-item-image-file" accept="image/*">
-            </div>
-            <button type="submit" class="add-btn" id="save-btn">Save to Live Menu</button>
+            <button type="submit" class="add-btn" id="login-btn">Sign In</button>
+            <div id="login-error" class="error-msg"></div>
         </form>
-    </section>
+    </div>
 
-    <main id="owner-container"></main>
+    <div id="dashboard-screen" style="display:none;">
+        <header>
+            <button class="logout-btn" id="logout-btn">Logout</button>
+            <h2 style="margin:0;">🛠️ Mom's Kitchen Admin</h2>
+            <p style="margin:5px 0 15px 0; color:#546e7a;">Updates sync live to all customer phones</p>
+            <div class="logo-panel">
+                <img id="dash-logo" src="https://placehold.co" style="width:50px; height:50px; border-radius:50%; object-fit:cover; display:block; margin:0 auto 5px;">
+                <label for="logo-file-input" class="action-label" id="logo-label">Change Cafe Logo (From Files)</label>
+                <input type="file" id="logo-file-input" accept="image/*" style="display:none;">
+            </div>
+        </header>
+
+        <section class="form-section">
+            <h3 style="margin:0 0 15px 0; color:#0288d1;">➕ Add New Dish</h3>
+            <form id="add-item-form">
+                <div class="form-group">
+                    <label style="font-weight: 500;">Dish Name</label>
+                    <input type="text" id="new-item-name" placeholder="e.g., Special Fried Chow" required>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight: 500;">Price (₹)</label>
+                    <input type="number" id="new-item-price" step="0.01" placeholder="180" required>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight: 500;">Dish Photo (Select File)</label>
+                    <input type="file" id="new-item-image-file" accept="image/*">
+                </div>
+                <button type="submit" class="add-btn" id="save-btn">Save to Live Menu</button>
+            </form>
+        </section>
+
+        <main id="owner-container"></main>
+    </div>
 
     <script>
-        // 1. PASTE YOUR SUPABASE PROJECT URL BELOW:
-        const SUPABASE_URL = 'PASTE_YOUR_PROJECT_URL_HERE';
-        const SUPABASE_KEY = 'sb_publishable_sQmIf5mijU5Zwk7mx0cE9g_0DmSEQpT';
+        const SUPABASE_URL = 'https://hwpndjfpsocfiyatwzpz.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_ghiWGEPYjx9XytCHREYCDA_p97YTAxj';
         
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const loginScreen = document.getElementById('login-screen');
+        const dashboardScreen = document.getElementById('dashboard-screen');
         const ownerContainer = document.getElementById('owner-container');
 
-        // Compress photo before uploading so it loads fast on customer phones
+        async function checkAuth() {
+            const { data: { session } } = await db.auth.getSession();
+            if (session) {
+                loginScreen.style.display = 'none';
+                dashboardScreen.style.display = 'block';
+                renderDashboard();
+            } else {
+                dashboardScreen.style.display = 'none';
+                loginScreen.style.display = 'block';
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            const errBox = document.getElementById('login-error');
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+            errBox.textContent = '';
+
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            const { error } = await db.auth.signInWithPassword({ email, password });
+
+            btn.disabled = false;
+            btn.textContent = 'Sign In';
+
+            if (error) {
+                errBox.textContent = error.message;
+            } else {
+                checkAuth();
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            await db.auth.signOut();
+            checkAuth();
+        });
+
         function compressImageToBlob(file, maxWidth = 600) {
             return new Promise((resolve) => {
                 const reader = new FileReader();
@@ -84,7 +148,6 @@
             });
         }
 
-        // Upload compressed image to Supabase Storage and return public URL
         async function uploadImage(file, prefix) {
             const blob = await compressImageToBlob(file);
             const fileName = `${prefix}_${Date.now()}.jpg`;
@@ -102,7 +165,6 @@
         }
 
         async function renderDashboard() {
-            // Load Logo
             const { data: settings } = await db
                 .from('cafe_settings')
                 .select('logo_url')
@@ -113,7 +175,6 @@
                 document.getElementById('dash-logo').src = settings.logo_url;
             }
 
-            // Load Dishes
             const { data: items, error } = await db
                 .from('menu_items')
                 .select('*')
@@ -131,59 +192,3 @@
                 
                 card.innerHTML = `
                     <div style="text-align: center; min-width: 75px;">
-                        <img src="${item.image_url || 'https://placeholder.com'}" style="width:65px; height:65px; border-radius:8px; object-fit:cover; display:block; margin:0 auto 4px;">
-                        <label for="change-file-${item.id}" class="action-label">New Photo</label>
-                        <input type="file" id="change-file-${item.id}" accept="image/*" style="display:none;">
-                    </div>
-                    <div style="flex-grow: 1;">
-                        <h3 style="margin:0; font-size:1.1rem;">${item.name} <span style="color:#546e7a;font-size:0.9rem;">(₹${item.price})</span></h3>
-                        <div style="display:flex; gap:10px; align-items:center;">
-                            <button class="toggle-btn ${item.available ? 'btn-active' : 'btn-inactive'}" id="btn-${item.id}">
-                                ${item.available ? 'Available' : 'Sold Out'}
-                            </button>
-                            <button class="delete-btn" id="del-${item.id}">Delete</button>
-                        </div>
-                    </div>
-                `;
-                
-                // Toggle Availability
-                card.querySelector(`#btn-${item.id}`).addEventListener('click', async (e) => {
-                    e.target.disabled = true;
-                    await db.from('menu_items')
-                        .update({ available: !item.available })
-                        .eq('id', item.id);
-                    renderDashboard();
-                });
-
-                // Delete Dish
-                card.querySelector(`#del-${item.id}`).addEventListener('click', async () => {
-                    if (!confirm(`Delete ${item.name}?`)) return;
-                    await db.from('menu_items').delete().eq('id', item.id);
-                    renderDashboard();
-                });
-
-                // Change Dish Photo
-                card.querySelector(`#change-file-${item.id}`).addEventListener('change', async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const newUrl = await uploadImage(file, item.id);
-                    if (newUrl) {
-                        await db.from('menu_items').update({ image_url: newUrl }).eq('id', item.id);
-                        renderDashboard();
-                    }
-                });
-
-                ownerContainer.appendChild(card);
-            });
-        }
-
-        // Add New Dish
-        document.getElementById('add-item-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('save-btn');
-            btn.disabled = true;
-            btn.textContent = 'Uploading & Saving...';
-
-            const name = document.getElementById('new-item-name').value;
-            const price = parseFloat(document.getElementById('new-item-price').value);
-            const file = document.getElementById('new-item-image-file').files[0];
