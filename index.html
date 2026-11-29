@@ -47,8 +47,8 @@
                 });
                 if (setRes.ok) {
                     const settings = await setRes.json();
-                    if (Array.isArray(settings) && settings.length > 0 && settings[0].logo_url) {
-                        document.getElementById('cafe-logo').src = proxyImg(settings[0].logo_url);
+                    if (Array.isArray(settings) && settings.length > 0 && settings.logo_url) {
+                        document.getElementById('cafe-logo').src = proxyImg(settings.logo_url);
                     }
                 }
 
