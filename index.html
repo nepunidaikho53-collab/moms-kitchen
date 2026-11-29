@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mom's Kitchen - Live Menu</title>
-    <script src="https://jsdelivr.net"></script>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; background-color: #fdfbf7; color: #3e2723; padding: 20px; margin: 0; }
         header { text-align: center; margin-bottom: 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -23,7 +22,7 @@
 </head>
 <body>
     <header>
-        <img id="cafe-logo" src="https://placehold.co" class="logo-display">
+        <img id="cafe-logo" src="" class="logo-display">
         <h1>Mom's Kitchen</h1>
         <span class="live-indicator">🔴 LIVE MENU TODAY</span>
     </header>
@@ -32,68 +31,60 @@
     </main>
 
     <script>
-        const SUPABASE_URL = 'https://supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3cG5kamZwc29jZml5YXR3enB6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDIzNDEsImV4cCI6MjExMTUxODM0MX0.IPMjJaoitcxbmt4ac7zZQL-TixXYIf8IqtvjlhSB3E8';
-        
-        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const SUPABASE_URL = "https://fdufetvyfwtlhbdlbbly.supabase.co";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkdWZldHZ5Znd0bGhiZGxiYmx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwNDAwNzcsImV4cCI6MjEwNjYxNjA3N30.77HH-STdXQi0EuCy84T37kwJD5lEFQscDmhTttllqYo";
 
         async function loadMenu() {
             const menuContainer = document.getElementById('menu-container');
+            try {
+                const setRes = await fetch(`${SUPABASE_URL}/rest/v1/cafe_settings?id=eq.1&select=logo_url`, {
+                    headers: { "apikey": SUPABASE_KEY }
+                });
+                if (setRes.ok) {
+                    const settings = await setRes.json();
+                    if (Array.isArray(settings) && settings.length > 0 && settings.logo_url) {
+                        document.getElementById('cafe-logo').src = settings.logo_url;
+                    }
+                }
 
-            const { data: settings } = await db
-                .from('cafe_settings')
-                .select('logo_url')
-                .eq('id', 1)
-                .single();
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/menu_items?select=*&order=created_at.asc`, {
+                    headers: { "apikey": SUPABASE_KEY }
+                });
+                if (!res.ok) throw new Error('Unable to load menu');
+                const items = await res.json();
 
-            if (settings && settings.logo_url) {
-                document.getElementById('cafe-logo').src = settings.logo_url;
-            }
+                if (!Array.isArray(items) || items.length === 0) {
+                    menuContainer.innerHTML = `<div class="loading">Menu is being updated. Check back shortly!</div>`;
+                    return;
+                }
 
-            const { data: items, error } = await db
-                .from('menu_items')
-                .select('*')
-                .order('created_at', { ascending: true });
-
-            if (error) {
-                menuContainer.innerHTML = `<div class="loading">Unable to load menu right now.</div>`;
-                return;
-            }
-
-            if (!items || items.length === 0) {
-                menuContainer.innerHTML = `<div class="loading">Menu is being updated. Check back shortly!</div>`;
-                return;
-            }
-
-            menuContainer.innerHTML = '';
-            items.forEach(item => {
-                const card = document.createElement('div');
-                card.className = `menu-card ${!item.available ? 'sold-out' : ''}`;
-                
-                card.innerHTML = `
-                    <div style="display: flex; gap: 15px; align-items: center;">
-                        <img src="${item.image_url || 'https://placehold.co'}" class="item-img">
-                        <div>
-                            <h3 style="margin:0 0 4px 0; font-size:1.15rem;">${item.name}</h3>
-                            <p style="margin:0; font-weight:bold; color:#795548;">₹${Number(item.price).toFixed(2)}</p>
+                menuContainer.innerHTML = '';
+                items.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = `menu-card ${!item.available ? 'sold-out' : ''}`;
+                    card.innerHTML = `
+                        <div style="display: flex; gap: 15px; align-items: center;">
+                            <img src="${item.image_url || ''}" class="item-img">
+                            <div>
+                                <h3 style="margin:0 0 4px 0; font-size:1.15rem;">${item.name}</h3>
+                                <p style="margin:0; font-weight:bold; color:#795548;">₹${Number(item.price).toFixed(2)}</p>
+                            </div>
                         </div>
-                    </div>
-                    <div>
-                        ${item.available 
-                            ? '<span class="status-badge badge-available">Available</span>' 
-                            : '<span class="status-badge badge-soldout">Sold Out</span>'}
-                    </div>
-                `;
-                menuContainer.appendChild(card);
-            });
+                        <div>
+                            ${item.available 
+                                ? '<span class="status-badge badge-available">Available</span>' 
+                                : '<span class="status-badge badge-soldout">Sold Out</span>'}
+                        </div>
+                    `;
+                    menuContainer.appendChild(card);
+                });
+            } catch (err) {
+                menuContainer.innerHTML = `<div class="loading" style="color:#c62828;">${err.message}</div>`;
+            }
         }
 
-        db.channel('live-menu-updates')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, loadMenu)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'cafe_settings' }, loadMenu)
-            .subscribe();
-
         loadMenu();
+        setInterval(loadMenu, 5000);
     </script>
 </body>
 </html>
